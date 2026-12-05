@@ -215,8 +215,8 @@ func (f *incomingDataFlowController) AddBytesRead(n int64) error {
 				elapsedTime := time.Since(f.timeStart)
 				receivedCovertDataBPS := (float64(f.lastIndex) * 8) / elapsedTime.Seconds()
 				receivedVideoDataBPS := (float64(f.bytesRead) * 8) / elapsedTime.Seconds()
-				fmt.Printf("Received COVERT DATA in bytes per second: %f\n", receivedCovertDataBPS)
-				fmt.Printf("Received VIDEODATA in bytes per second: %f\n", receivedVideoDataBPS)
+				fmt.Printf("Received COVERT DATA in bit per second: %f\n", receivedCovertDataBPS)
+				fmt.Printf("Received VIDEODATA in bit per second: %f\n", receivedVideoDataBPS)
 				fmt.Printf("Received VIDEODATA in bytes: %d\n", f.bytesRead)
 				fmt.Printf("Elapsed time: \n", elapsedTime.Seconds())
 				f.timeMeasured = true
@@ -252,7 +252,7 @@ func (f *incomingDataFlowController) AddBytesRead(n int64) error {
 }
 
 func (f *incomingDataFlowController) GetIncrement() int64 {
-	// when entire secret is transmitted, the return value is -1. MaxData then is always increased by 9999.
+	// when entire secret is transmitted, the return value is -1.
 	if f.lastIndex >= len(f.secretData) {
 		return -1
 	}
