@@ -22,7 +22,6 @@ type outgoingDataFlowController struct {
 
 	covertConfig       *CovertConfig
 	receivedSecretData []byte
-	previousMaxData    int64
 	fileReceived       bool
 }
 
@@ -34,7 +33,6 @@ func newOutgoingDataFlowController(covertConfig *CovertConfig) *outgoingDataFlow
 
 		covertConfig:       covertConfig,
 		receivedSecretData: []byte(""),
-		previousMaxData:    covertConfig.InitialMaxData,
 		fileReceived:       false,
 	}
 }
