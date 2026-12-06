@@ -61,7 +61,6 @@ type Session struct {
 	outgoingUniStreams *outgoingStreamsMap[*SendStream]
 	incomingDataFC     *incomingDataFlowController
 	outgoingDataFC     *outgoingDataFlowController
-	receivedMaxData    chan uint64
 }
 
 const (
@@ -89,8 +88,6 @@ func newSession(
 		flowControlEnabled:  fc.Enabled,
 		ctx:                 ctx,
 		capsuleQueueUpdated: make(chan struct{}, 1),
-		// buffered channel for received data
-		receivedMaxData: make(chan uint64, 1024),
 	}
 	if fc.Enabled {
 		c.incomingDataFC = newIncomingDataFlowController(0, fc.CovertConfig, func(maxData int64) {
@@ -154,10 +151,6 @@ func (s *Session) readFromConnectStream() {
 			s.closeWithError(c.ToSessionError(), nil)
 			return
 		case maxDataCapsule:
-			select {
-			case s.receivedMaxData <- uint64(c.MaximumData):
-			default:
-			}
 			if s.outgoingDataFC == nil {
 				continue
 			}
