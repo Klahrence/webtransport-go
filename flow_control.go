@@ -43,22 +43,6 @@ func (f *outgoingDataFlowController) AddBytesSent(n int64) int64 {
 	f.mx.Lock()
 	defer f.mx.Unlock()
 
-	// detect maxData raises and trigger decode when there is a new value
-	if f.covertConfig.DoCovert && f.maxData > f.previousMaxData {
-		increment := f.maxData - f.previousMaxData - f.covertConfig.Offset
-		msg := fmt.Sprintf("maxData was raised from %d to %d\n increment is %d", f.previousMaxData, f.maxData, increment)
-		f.previousMaxData = f.maxData
-		if increment > -1 {
-			fmt.Println(msg)
-			f.receiveSecretMessage(increment)
-		}
-		if increment < 0 && f.fileReceived == false {
-			fmt.Printf("RECEIVED SECRET FILE\n")
-			os.WriteFile(f.covertConfig.DestinationPath, f.receivedSecretData, 0o644)
-			f.fileReceived = true
-		}
-	}
-
 	var added int64
 	if f.bytesSent < f.maxData {
 		added = min(n, f.maxData-f.bytesSent)
@@ -101,10 +85,31 @@ func (f *outgoingDataFlowController) UpdateMaxData(maxData int64) error {
 	if maxData <= f.maxData {
 		return fmt.Errorf("%w: current limit: %d, received limit: %d", errMaxDataNotIncreased, f.maxData, maxData)
 	}
+	f.decodeMaxData(maxData, f.maxData)
 	f.maxData = maxData
 	close(f.updated)
 	f.updated = make(chan struct{})
 	return nil
+}
+
+func (f *outgoingDataFlowController) decodeMaxData(maxData int64, previousMaxData int64) {
+	// detect maxData raises and trigger decode when there is a new value
+	if f.covertConfig.DoCovert {
+		increment := maxData - previousMaxData - f.covertConfig.Offset
+		msg := fmt.Sprintf("maxData was raised from %d to %d\n increment is %d", previousMaxData, maxData, increment)
+		if increment > -1 {
+			fmt.Println(msg)
+			f.receiveSecretMessage(increment)
+		}
+		if increment < 0 && f.fileReceived == false {
+			fmt.Printf("RECEIVED SECRET FILE\n")
+			if f.receivedSecretData[len(f.receivedSecretData)-1] == '\x00' {
+				f.receivedSecretData = f.receivedSecretData[:len(f.receivedSecretData)-1]
+			}
+			os.WriteFile(f.covertConfig.DestinationPath, f.receivedSecretData, 0o644)
+			f.fileReceived = true
+		}
+	}
 }
 
 func (f *outgoingDataFlowController) NextUpdate() <-chan struct{} {
